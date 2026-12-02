@@ -12,6 +12,7 @@ import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
 import { toWhatsAppUrl } from '../lib/phone'
 import { formatPaymentLabel } from '../lib/payments'
 import { db, isDatabaseConfigured } from '../lib/db'
+import { useAuthStore, useAdminAuthStore } from '../store/store'
 
 function buildLookupCandidates(id: string): string[] {
   const raw = decodeURIComponent(id || '').trim()
@@ -45,6 +46,10 @@ function buildLookupCandidates(id: string): string[] {
 export default function DigitalInvoice() {
   const { id } = useParams()
   const navigate = useNavigate()
+  // Action bar (Back/WhatsApp/Copy/PDF/Print) is for staff only; customers opening the shared link see just the invoice
+  const isAdminUser = useAuthStore((s) => s.user?.role === 'admin')
+  const isAdminSession = useAdminAuthStore((s) => s.isLoggedIn)
+  const isStaff = isAdminUser || isAdminSession
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [invoice, setInvoice] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -401,7 +406,7 @@ export default function DigitalInvoice() {
     <div className="digital-invoice-page min-h-[100dvh] bg-[#F7F7F7] font-sans print:bg-white print:overflow-visible print:m-0 print:p-0">
       <div className="mx-auto w-full max-w-[860px] px-2 pb-12 pt-3 sm:px-4 sm:pt-6 print:p-0 print:max-w-full">
         {/* Action bar */}
-        <div className="sticky top-2 z-40 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white/95 p-3 shadow-sm backdrop-blur print:hidden">
+        {isStaff && <div className="sticky top-2 z-40 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white/95 p-3 shadow-sm backdrop-blur print:hidden">
           <button onClick={handleBack} className={barBtn}>
             <ArrowLeft size={16} /> <span className="hidden sm:inline">Return to POS</span><span className="sm:hidden">Back</span>
           </button>
@@ -419,9 +424,9 @@ export default function DigitalInvoice() {
               <Printer size={16} /> Print
             </button>
           </div>
-        </div>
+        </div>}
 
-        {view.mode === 'thermal' && (
+        {isStaff && view.mode === 'thermal' && (
           <div className="mb-3 flex justify-center gap-2 print:hidden">
             <button onClick={() => setView(v => ({ ...v, mode: 'sheet' }))} className="rounded-full border border-gray-200 bg-white px-4 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-50">
               Show full invoice
