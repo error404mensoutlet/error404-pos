@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { Invoice, type InvoiceProps } from '../components/Invoice'
 import PrintSettingsModal from '../components/print/PrintSettingsModal'
 import { printBill, thermalPreviewHtml } from '../lib/billPrint'
@@ -8,7 +8,7 @@ import { Printer, ArrowLeft, MessageCircle, Copy, Check, FileDown } from 'lucide
 import { invoicePdfFileFromElement } from '../lib/invoicePdf'
 import { uploadInvoicePdf } from '../lib/storage'
 import { isUuid, normalizeStructuredOrderItem, formatInvoiceNo } from '../lib/retail'
-import { buildProfessionalWhatsAppMessage } from '../lib/whatsappMessage'
+import { buildProfessionalWhatsAppMessage, customerInvoiceLink } from '../lib/whatsappMessage'
 import { toWhatsAppUrl } from '../lib/phone'
 import { formatPaymentLabel } from '../lib/payments'
 import { db, isDatabaseConfigured } from '../lib/db'
@@ -49,7 +49,9 @@ export default function DigitalInvoice() {
   // Action bar (Back/WhatsApp/Copy/PDF/Print) is for staff only; customers opening the shared link see just the invoice
   const isAdminUser = useAuthStore((s) => s.user?.role === 'admin')
   const isAdminSession = useAdminAuthStore((s) => s.isLoggedIn)
-  const isStaff = isAdminUser || isAdminSession
+  const [searchParams] = useSearchParams()
+  const isCustomerLink = searchParams.get('view') === 'customer'
+  const isStaff = (isAdminUser || isAdminSession) && !isCustomerLink
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [invoice, setInvoice] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -338,7 +340,7 @@ export default function DigitalInvoice() {
       paymentMode: formatPaymentLabel(invoice.payment_mode || invoice.payment_method, invoice.split_details) || invoice.payment_mode || invoice.payment_method,
     })
 
-    const invoiceUrl = window.location.href
+    const invoiceUrl = customerInvoiceLink(window.location.href)
     const pdfUrl = invoice.pdf_url || invoice.invoice_pdf_url
     const linkSection = pdfUrl
       ? `\n\n📄 View Invoice: ${invoiceUrl}\n📥 Download PDF: ${pdfUrl}`

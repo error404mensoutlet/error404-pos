@@ -55,6 +55,12 @@ export const publicInvoiceUrl = (invoiceNumber: string) => {
   return `${origin}/invoice/${encodeURIComponent(formatted)}`
 }
 
+/** Link sent to customers: always opens the plain invoice (no staff buttons), even on a logged-in staff phone. */
+export const customerInvoiceLink = (url: string) => {
+  const base = url.split('#')[0].replace(/[?&]view=customer/, '').replace(/\?$/, '')
+  return `${base}${base.includes('?') ? '&' : '?'}view=customer`
+}
+
 const rupees = (n: number) => `₹ ${Number(n || 0).toFixed(2)}`
 
 /** Subtotal / coupon / discount / delivery / CGST / SGST / total GST lines, in the order they appear on the bill. */
@@ -80,7 +86,7 @@ export const buildWhatsAppBreakdown = (input: BuildWhatsAppMessageInput) => {
 
 export const buildProfessionalWhatsAppMessage = (input: BuildWhatsAppMessageInput) => {
   const customerName = input.customerName?.trim() || 'Customer'
-  const invoiceUrl = input.invoiceUrl || publicInvoiceUrl(input.invoiceNumber)
+  const invoiceUrl = customerInvoiceLink(input.invoiceUrl || publicInvoiceUrl(input.invoiceNumber))
   const formattedNo = formatInvoiceNo(input.invoiceNumber)
   const itemsText = input.items && input.items.length > 0
     ? input.items.map(item => `• ${item.name} (x${item.qty}) - ₹ ${Number(item.lineTotal || 0).toFixed(2)}`).join('\n')

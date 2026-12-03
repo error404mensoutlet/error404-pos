@@ -1251,7 +1251,10 @@ export default function Dashboard() {
       invoiceDate: order.created_at,
       total: order.total,
     })
-    window.open(toWhatsAppUrl(order.phone || '', message), '_blank', 'noopener,noreferrer')
+    const waUrl = toWhatsAppUrl(order.phone || '', message)
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    if (isMobile) window.location.href = waUrl
+    else window.open(waUrl, '_blank', 'noopener,noreferrer')
   }
 
   /** One bill, same data for the A4 / A5 invoice, the thermal receipt and the preview. */
@@ -3712,7 +3715,7 @@ export default function Dashboard() {
                           <button onClick={() => void openOrderInvoice(o, 'view')} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#F3F4F6]/60 px-2 sm:px-3 text-[12px] font-black text-[#111111] transition-colors hover:bg-white cursor-pointer" title="View Invoice">
                             <Eye size={14} /> View
                           </button>
-                          <button onClick={() => window.open(`/invoice/${o.id}`, '_blank')} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-green-500 px-2 sm:px-3 text-[12px] font-black text-white transition-colors hover:bg-green-600 cursor-pointer" title="Invoice & Share">
+                          <button onClick={() => shareOrderOnWhatsApp(o)} className="inline-flex h-10 sm:min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-green-500 px-2 sm:px-3 text-[12px] font-black text-white transition-colors hover:bg-green-600 cursor-pointer" title="Share invoice on WhatsApp">
                             <MessageCircle size={14} /> Share
                           </button>
                           <button onClick={() => startEditOrder(o)} className="inline-flex h-10 sm:min-h-[44px] px-3 items-center justify-center gap-1.5 rounded-xl border border-primary-soft/50 bg-primary-soft/10 text-[12px] font-black text-primary transition-colors hover:bg-primary-soft/20 cursor-pointer" title="Edit Order Details">
