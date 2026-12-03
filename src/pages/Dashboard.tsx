@@ -50,7 +50,7 @@ import PrintSettingsModal from '../components/print/PrintSettingsModal'
 import { invoicePdfFromProps, printBill } from '../lib/billPrint'
 import { buildProfessionalWhatsAppMessage, publicInvoiceUrl } from '../lib/whatsappMessage'
 import { invoicePdfFile } from '../lib/invoicePdf'
-import { formatPhoneDisplay, formatPhoneForCSV } from '../lib/phone'
+import { formatPhoneDisplay, formatPhoneForCSV, toWhatsAppUrl } from '../lib/phone'
 import { downloadCsv } from '../lib/exportCsv'
 // toWhatsAppUrl removed - using direct link building in handlers
 import { createVariant, updateVariant, deleteVariant, setDefaultVariant, type ProductVariant } from '../services/variantService'
@@ -1240,6 +1240,19 @@ export default function Dashboard() {
     return { items, subtotal, message, fileName: `Invoice-${order.invoice_no || order.id}.pdf` }
   }
 
+
+  /** Opens WhatsApp straight away with the invoice message (incl. the invoice link) for this customer. */
+  const shareOrderOnWhatsApp = (order: DashboardOrder) => {
+    const preview = getOrderWhatsAppPreview(order)
+    const message = preview?.message || buildProfessionalWhatsAppMessage({
+      customerName: order.customer_name,
+      phone: order.phone,
+      invoiceNumber: order.invoice_no || order.id,
+      invoiceDate: order.created_at,
+      total: order.total,
+    })
+    window.open(toWhatsAppUrl(order.phone || '', message), '_blank', 'noopener,noreferrer')
+  }
 
   /** One bill, same data for the A4 / A5 invoice, the thermal receipt and the preview. */
   const orderInvoiceProps = (order: DashboardOrder): InvoiceProps | null => {
@@ -3770,7 +3783,7 @@ export default function Dashboard() {
                                 <option value="completed">{l('Completed', 'முடிந்தது')}</option>
                                 <option value="pending">{l('Pending', 'நிலுவை')}</option>
                               </select>
-                              <button type="button" onClick={() => window.open(`/invoice/${o.id}`, '_blank')} className={`${actionBtn} bg-emerald-50 text-emerald-600 hover:bg-emerald-100`} title="Invoice & WhatsApp share" aria-label="Share invoice on WhatsApp">
+                              <button type="button" onClick={() => shareOrderOnWhatsApp(o)} className={`${actionBtn} bg-emerald-50 text-emerald-600 hover:bg-emerald-100`} title="Share invoice on WhatsApp" aria-label="Share invoice on WhatsApp">
                                 <MessageCircle size={19} strokeWidth={1.75} />
                               </button>
                               <button type="button" onClick={() => void openOrderInvoice(o, 'view')} className={`${actionBtn} bg-gray-100 text-[#111111] hover:bg-gray-200`} title="View invoice" aria-label="View invoice">
